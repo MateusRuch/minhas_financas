@@ -1,0 +1,60 @@
+<main class="min-h-screen px-4 py-6 sm:px-6 lg:px-8">
+  <section class="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div>
+      <p class="m-0 text-xs font-semibold tracking-widest text-green-700">ITENS</p>
+      <h1 class="mb-0 mt-2 text-2xl font-semibold">
+        {{ editando ? 'Editar item' : 'Novo item' }}
+      </h1>
+    </div>
+
+    <p-card>
+      @if (carregando()) {
+        <p class="m-0 text-sm text-gray-600">Carregando item...</p>
+      } @else if (editando && item() === null) {
+        <p-message severity="error">{{ erroApi() ?? 'item não encontrado' }}</p-message>
+        <div class="mt-4">
+          <a routerLink="/itens"><p-button label="Voltar" [text]="true" /></a>
+        </div>
+      } @else {
+        @if (bloqueado()) {
+          <p-message severity="warn">item comprado está bloqueado para edição</p-message>
+        }
+
+        <form class="mt-2 flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); salvar()">
+          <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            <span>Nome</span>
+            <input pInputText type="text" [formField]="formulario.nome" placeholder="Ex.: Notebook" />
+            @if (formulario.nome().touched() && formulario.nome().invalid()) {
+              <small class="text-xs font-normal text-red-600">
+                {{ formulario.nome().errors()[0]?.message }}
+              </small>
+            }
+          </label>
+
+          <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
+            <span>Valor (R$)</span>
+            <input pInputText type="number" step="0.01" [formField]="formulario.valor" />
+            @if (formulario.valor().touched() && formulario.valor().invalid()) {
+              <small class="text-xs font-normal text-red-600">
+                {{ formulario.valor().errors()[0]?.message }}
+              </small>
+            }
+          </label>
+
+          @if (erroApi(); as mensagem) {
+            <p-message severity="error">{{ mensagem }}</p-message>
+          }
+
+          <div class="mt-1 flex justify-end gap-2">
+            <a routerLink="/itens"><p-button label="Cancelar" [text]="true" /></a>
+            <p-button
+              type="submit"
+              [label]="editando ? 'Salvar alterações' : 'Adicionar item'"
+              [disabled]="bloqueado()"
+            />
+          </div>
+        </form>
+      }
+    </p-card>
+  </section>
+</main>

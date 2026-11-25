@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# API (dados locais e segredos)
+/api/data/
+/api/.env
+/api/dist
+/api/node_modules

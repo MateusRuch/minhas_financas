@@ -1,0 +1,42 @@
+<main class="mx-auto flex min-h-screen max-w-sm items-center p-4">
+  <p-card class="w-full">
+    <h1 class="mb-4 mt-0 text-xl font-semibold">Entrar</h1>
+
+    <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); entrar()" novalidate>
+      <label class="flex flex-col gap-2 text-sm font-medium">
+        <span>Usuário</span>
+        <input
+          pInputText
+          name="usuario"
+          autocomplete="username"
+          [value]="usuario()"
+          (input)="atualizar('usuario', $event)"
+        />
+        @if (tentou() && usuario().trim() === '') {
+          <small class="text-xs font-normal text-red-600">Informe o usuário.</small>
+        }
+      </label>
+
+      <label class="flex flex-col gap-2 text-sm font-medium">
+        <span>Senha</span>
+        <input
+          pInputText
+          type="password"
+          name="senha"
+          autocomplete="current-password"
+          [value]="senha()"
+          (input)="atualizar('senha', $event)"
+        />
+        @if (tentou() && senha() === '') {
+          <small class="text-xs font-normal text-red-600">Informe a senha.</small>
+        }
+      </label>
+
+      @if (erro(); as mensagem) {
+        <p class="m-0 text-sm text-red-600" role="alert">{{ mensagem }}</p>
+      }
+
+      <p-button type="submit" label="Entrar" [disabled]="enviando()" />
+    </form>
+  </p-card>
+</main>

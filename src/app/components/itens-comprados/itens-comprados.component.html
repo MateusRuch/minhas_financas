@@ -1,0 +1,43 @@
+<section class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+  <p-card>
+    <div class="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p class="m-0 text-xs font-semibold tracking-widest text-green-700">COMPRADOS</p>
+        <h2 class="mb-1 mt-2 text-xl font-semibold">Itens comprados</h2>
+        <p class="m-0 text-sm text-gray-600">Histórico dos itens cujas metas já foram realizadas.</p>
+      </div>
+      <div class="text-left sm:text-right">
+        <p class="m-0 text-sm text-gray-600">Saldo final</p>
+        <p class="m-0 text-2xl font-semibold text-green-700" data-testid="saldo-final">
+          {{ saldoFinal() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+        </p>
+      </div>
+    </div>
+
+    @if (erro()) {
+      <p class="mb-4 text-sm text-red-700" role="alert">{{ erro() }}</p>
+    }
+
+    <div class="overflow-x-auto">
+      <p-table [value]="itens()" class="min-w-[30rem]">
+        <ng-template #header>
+          <tr>
+            <th scope="col">Nome</th>
+            <th scope="col">Valor</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-item>
+          <tr>
+            <td>{{ item.nome }}</td>
+            <td>{{ item.valor | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="2">Nenhum item comprado.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </p-card>
+</section>

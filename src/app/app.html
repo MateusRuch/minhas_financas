@@ -1,347 +1,39 @@
-<main class="min-h-screen px-4 py-6 sm:px-6 lg:px-8">
-  <section class="mx-auto flex w-full max-w-5xl flex-col gap-6">
-    <p-toolbar class="w-full">
-      <ng-template #start>
-        <div class="flex items-center gap-3">
-          <div
-            class="grid size-10 place-items-center rounded-lg bg-gray-800 text-white"
-            aria-hidden="true"
-          >
-            M
-          </div>
-          <div>
-            <p class="m-0 text-xs font-semibold tracking-widest text-green-700">
-              CONTROLE FINANCEIRO
-            </p>
-            <h1 class="m-0 text-lg font-semibold">Minhas finanças</h1>
-          </div>
-        </div>
-      </ng-template>
-      <ng-template #end>
-        <p-button label="Nova transação" (onClick)="formOpen()" />
-      </ng-template>
-    </p-toolbar>
-
-    <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-      <div class="space-y-1">
-        <p class="m-0 text-xs font-semibold tracking-widest text-green-700">VISÃO GERAL</p>
-        <h2 class="m-0 text-2xl font-semibold sm:text-3xl">Acompanhe seu dinheiro com clareza.</h2>
-        <p class="m-0 text-sm text-gray-600">Suas receitas e despesas em um só lugar.</p>
-      </div>
-      <div class="flex items-center gap-2 text-sm text-gray-600">
-        <span class="size-2 rounded-full bg-green-600" aria-hidden="true"></span>
-        <span>Dados salvos nesta sessão</span>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Resumo financeiro">
-      <p-card>
-        <div class="flex items-center gap-4">
-          <span
-            class="grid size-11 place-items-center rounded-lg bg-green-100 text-lg font-semibold text-green-700"
-            aria-hidden="true"
-            >↗</span
-          >
-          <div>
-            <p class="m-0 text-sm text-gray-600">Receitas</p>
-            <p class="m-0 mt-1 text-xl font-semibold">
-              {{ totais().receitas | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-            </p>
-          </div>
-        </div>
-        <p class="mb-0 mt-4 text-sm text-gray-600">Total registrado</p>
-      </p-card>
-
-      <p-card>
-        <div class="flex items-center gap-4">
-          <span
-            class="grid size-11 place-items-center rounded-lg bg-red-100 text-lg font-semibold text-red-700"
-            aria-hidden="true"
-            >↘</span
-          >
-          <div>
-            <p class="m-0 text-sm text-gray-600">Despesas</p>
-            <p class="m-0 mt-1 text-xl font-semibold">
-              {{ totais().despesas | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-            </p>
-          </div>
-        </div>
-        <p class="mb-0 mt-4 text-sm text-gray-600">Total registrado</p>
-      </p-card>
-
-      <p-card>
-        <div class="flex items-center gap-4">
-          <span
-            class="grid size-11 place-items-center rounded-lg bg-green-100 text-lg font-semibold text-green-700"
-            aria-hidden="true"
-            >＝</span
-          >
-          <div>
-            <p class="m-0 text-sm text-gray-600">Saldo disponível</p>
-            <p class="m-0 mt-1 text-xl font-semibold">
-              {{ totais().saldo | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-            </p>
-          </div>
-        </div>
-        <p class="mb-0 mt-4 text-sm text-gray-600">Receitas menos despesas</p>
-      </p-card>
-    </section>
-
-    <p-card>
-      <div class="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p class="m-0 text-xs font-semibold tracking-widest text-green-700">MOVIMENTAÇÕES</p>
-          <h2 class="mb-1 mt-2 text-xl font-semibold">Transações</h2>
-          <p class="m-0 text-sm text-gray-600">
-            Consulte e organize suas movimentações financeiras.
-          </p>
-        </div>
-        <label class="w-full sm:max-w-xs">
-          <span class="sr-only">Filtrar transações</span>
-          <input
-            pInputText
-            type="search"
-            aria-label="Filtrar transações"
-            placeholder="Buscar transação"
-            [value]="filterText()"
-            (input)="setFilterText($event)"
-            class="w-full"
-          />
-        </label>
-      </div>
-
-      <div class="overflow-x-auto">
-        <p-table [value]="transacoesFiltradas()" class="min-w-[48rem]">
-          <ng-template #header>
-            <tr>
-              <th scope="col">Descrição</th>
-              <th scope="col">Categoria</th>
-              <th scope="col">Data</th>
-              <th scope="col">Tipo</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="text-right">Valor</th>
-              <th scope="col"><span class="sr-only">Ações</span></th>
-            </tr>
-          </ng-template>
-          <ng-template #body let-transacao>
-            <tr>
-              <td>
-                <span class="font-medium">{{ transacao.descricao }}</span>
-              </td>
-              <td>
-                <span class="text-gray-600">{{ transacao.categoria }}</span>
-              </td>
-              <td>{{ transacao.data | date: 'dd/MM/yyyy' }}</td>
-              <td>
-                <p-tag
-                  [severity]="transacao.tipo === 'receita' ? 'success' : 'danger'"
-                  [value]="transacao.tipo === 'receita' ? 'Receita' : 'Despesa'"
-                />
-              </td>
-              <td>
-                <p-tag
-                  [severity]="transacao.efetivada ? 'success' : 'warn'"
-                  [value]="transacao.efetivada ? 'Concluída' : 'Pendente'"
-                />
-              </td>
-              <td
-                class="text-right font-medium"
-                [class.text-green-600]="transacao.tipo === 'receita'"
-                [class.text-red-600]="transacao.tipo === 'despesa'"
-              >
-                {{ transacao.tipo === 'despesa' ? '− ' : '+ '
-                }}{{ transacao.valor | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-              </td>
-              <td>
-                <div class="flex justify-end gap-1">
-                  <p-button label="Detalhar" [text]="true" (onClick)="detailsOpen(transacao)" />
-                  <p-button label="Editar" [text]="true" (onClick)="formOpenEdit(transacao)" />
-                  <p-button
-                    label="Remover"
-                    severity="danger"
-                    [text]="true"
-                    (onClick)="removeOpen(transacao)"
-                  />
-                </div>
-              </td>
-            </tr>
-          </ng-template>
-          <ng-template #emptymessage>
-            <tr>
-              <td colspan="7">
-                <div
-                  class="flex min-h-48 flex-col items-center justify-center gap-2 p-4 text-center"
-                >
-                  @if (transacoes().length === 0) {
-                    <strong class="font-semibold">Nenhuma transação cadastrada</strong>
-                    <span class="text-sm text-gray-600"
-                      >Clique em "Nova transação" para começar.</span
-                    >
-                  } @else {
-                    <strong class="font-semibold">Nenhuma transação encontrada</strong>
-                    <span class="text-sm text-gray-600"
-                      >Experimente ajustar a busca ou cadastre uma nova transação.</span
-                    >
-                  }
-                </div>
-              </td>
-            </tr>
-          </ng-template>
-        </p-table>
-      </div>
-    </p-card>
-
-    <footer class="flex flex-col justify-between gap-1 pb-4 text-sm text-gray-600 sm:flex-row">
-      <span>Minhas finanças</span>
-      <span>Controle simples, decisões melhores.</span>
-    </footer>
-  </section>
-</main>
-
-<p-dialog
-  [visible]="dialogFormVisible()"
-  (visibleChange)="dialogFormVisible.set($event)"
-  [header]="editMode() ? 'Editar transação' : 'Nova transação'"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{ width: 'min(34rem, calc(100vw - 2rem))' }"
->
-  <form class="flex flex-col gap-5" [formGroup]="formTransacao" (ngSubmit)="formSave()">
-    <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
-      <span>Descrição</span>
-      <input pInputText formControlName="descricao" placeholder="Ex.: Conta de luz" />
-      @if (formTransacao.controls.descricao.touched && formTransacao.controls.descricao.invalid) {
-        <small class="text-xs font-normal text-red-600"
-          >Informe uma descrição com pelo menos 3 caracteres.</small
+<header class="px-4 pt-6 sm:px-6 lg:px-8">
+  <p-toolbar class="mx-auto w-full max-w-5xl">
+    <ng-template #start>
+      <div class="flex items-center gap-3">
+        <div
+          class="grid size-10 place-items-center rounded-lg bg-gray-800 text-white"
+          aria-hidden="true"
         >
+          M
+        </div>
+        <h1 class="m-0 text-lg font-semibold">Minhas finanças</h1>
+      </div>
+    </ng-template>
+    <ng-template #center>
+      @if (auth.autenticado()) {
+        <nav class="flex gap-1" aria-label="Principal">
+          <a routerLink="/itens" routerLinkActive="font-semibold underline"
+            ><p-button label="Itens" [text]="true"
+          /></a>
+          <a routerLink="/comprados" routerLinkActive="font-semibold underline"
+            ><p-button label="Comprados" [text]="true"
+          /></a>
+          <a routerLink="/saldo-disponivel" routerLinkActive="font-semibold underline"
+            ><p-button label="Saldo disponível" [text]="true"
+          /></a>
+        </nav>
       }
-    </label>
+    </ng-template>
+    <ng-template #end>
+      @if (auth.autenticado()) {
+        <p-button label="Sair" severity="secondary" [outlined]="true" (onClick)="sair()" />
+      }
+    </ng-template>
+  </p-toolbar>
+</header>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
-        <span>Categoria</span>
-        <input pInputText formControlName="categoria" placeholder="Ex.: Moradia" />
-        @if (formTransacao.controls.categoria.touched && formTransacao.controls.categoria.invalid) {
-          <small class="text-xs font-normal text-red-600"
-            >Informe uma categoria com pelo menos 3 caracteres.</small
-          >
-        }
-      </label>
-      <div class="flex min-w-0 flex-col gap-2 text-sm font-medium">
-        <span id="tipo-label">Tipo</span>
-        <p-selectbutton
-          formControlName="tipo"
-          ariaLabelledBy="tipo-label"
-          [options]="tiposTransacao"
-          optionLabel="label"
-          optionValue="value"
-          [allowEmpty]="false"
-          [fluid]="true"
-        />
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
-        <span>Valor</span>
-        <p-inputnumber
-          inputId="valor"
-          formControlName="valor"
-          mode="currency"
-          currency="BRL"
-          locale="pt-BR"
-          [min]="0.01"
-        />
-        @if (formTransacao.controls.valor.touched && formTransacao.controls.valor.invalid) {
-          <small class="text-xs font-normal text-red-600">O valor deve ser maior que zero.</small>
-        }
-      </label>
-      <label class="flex min-w-0 flex-col gap-2 text-sm font-medium">
-        <span>Data</span>
-        <p-datepicker
-          inputId="data"
-          formControlName="data"
-          dateFormat="dd/mm/yy"
-          [showIcon]="true"
-        />
-      </label>
-    </div>
-
-    <div class="flex items-center justify-between gap-4 border-t border-gray-200 py-3">
-      <div>
-        <span class="block text-sm font-medium">Transação efetivada</span>
-        <span class="block text-xs text-gray-600">Indique se já foi paga ou recebida.</span>
-      </div>
-      <p-toggleswitch formControlName="efetivada" />
-    </div>
-
-    <div class="mt-1 flex justify-end gap-2">
-      <p-button label="Cancelar" [text]="true" (onClick)="dialogFormVisible.set(false)" />
-      <p-button
-        [label]="editMode() ? 'Salvar alterações' : 'Adicionar transação'"
-        (onClick)="formSave()"
-      />
-    </div>
-  </form>
-</p-dialog>
-
-<p-dialog
-  [visible]="dialogDetailsVisible()"
-  (visibleChange)="dialogDetailsVisible.set($event)"
-  header="Detalhes da transação"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{ width: 'min(30rem, calc(100vw - 2rem))' }"
->
-  @if (transacaoSelected(); as transacao) {
-    <p-card class="shadow-none">
-      <div class="grid gap-0">
-        <div class="flex justify-between gap-4 border-b border-gray-200 py-3 text-sm">
-          <span class="text-gray-600">Descrição</span><strong>{{ transacao.descricao }}</strong>
-        </div>
-        <div class="flex justify-between gap-4 border-b border-gray-200 py-3 text-sm">
-          <span class="text-gray-600">Categoria</span><strong>{{ transacao.categoria }}</strong>
-        </div>
-        <div class="flex justify-between gap-4 border-b border-gray-200 py-3 text-sm">
-          <span class="text-gray-600">Data</span
-          ><strong>{{ transacao.data | date: 'dd/MM/yyyy' }}</strong>
-        </div>
-        <div class="flex justify-between gap-4 border-b border-gray-200 py-3 text-sm">
-          <span class="text-gray-600">Tipo</span
-          ><strong>{{ transacao.tipo === 'receita' ? 'Receita' : 'Despesa' }}</strong>
-        </div>
-        <div class="flex justify-between gap-4 border-b border-gray-200 py-3 text-sm">
-          <span class="text-gray-600">Status</span
-          ><strong>{{ transacao.efetivada ? 'Concluída' : 'Pendente' }}</strong>
-        </div>
-        <div class="flex justify-between gap-4 py-3 text-sm">
-          <span class="text-gray-600">Valor</span
-          ><strong>{{ transacao.valor | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</strong>
-        </div>
-      </div>
-    </p-card>
-  }
-</p-dialog>
-
-<p-dialog
-  [visible]="dialogRemoveVisible()"
-  (visibleChange)="dialogRemoveVisible.set($event)"
-  header="Remover transação?"
-  [modal]="true"
-  [draggable]="false"
-  [style]="{ width: 'min(28rem, calc(100vw - 2rem))' }"
->
-  @if (transacaoSelected(); as transacao) {
-    <div>
-      <p class="mb-6 text-sm leading-relaxed">
-        Tem certeza de que deseja remover
-        <strong>{{ transacao.descricao }}</strong
-        >? Esta ação não pode ser desfeita.
-      </p>
-      <div class="flex justify-end gap-2">
-        <p-button label="Cancelar" [text]="true" (onClick)="dialogRemoveVisible.set(false)" />
-        <p-button label="Remover transação" severity="danger" (onClick)="remove(transacao)" />
-      </div>
-    </div>
-  }
-</p-dialog>
+<main class="min-h-screen">
+  <router-outlet />
+</main>
