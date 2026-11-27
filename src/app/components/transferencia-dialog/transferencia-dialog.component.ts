@@ -26,51 +26,7 @@ export interface PedidoTransferencia {
   selector: 'app-transferencia-dialog',
   imports: [CurrencyPipe, ButtonModule, DialogModule, InputTextModule, MessageModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <p-dialog
-      header="Transferir"
-      [modal]="true"
-      [style]="{ width: '26rem', maxWidth: '95vw' }"
-      [(visible)]="visivel"
-    >
-      <form class="flex flex-col gap-4" novalidate (submit)="$event.preventDefault(); enviar()">
-        <label class="flex flex-col gap-2 text-sm font-medium">
-          <span>Item de destino</span>
-          <select
-            class="rounded border border-gray-300 px-3 py-2 font-normal"
-            [value]="destinoId() ?? ''"
-            (change)="escolherDestino($event)"
-          >
-            <option value="">Selecione...</option>
-            @for (destino of destinos(); track destino.id) {
-              <option [value]="destino.id">{{ destino.nome }}</option>
-            }
-          </select>
-        </label>
-        <label class="flex flex-col gap-2 text-sm font-medium">
-          <span>Valor (R$)</span>
-          <input
-            pInputText
-            type="number"
-            step="0.01"
-            min="0"
-            [value]="valor()"
-            (input)="valor.set(textoDoEvento($event))"
-          />
-          <small class="text-xs font-normal text-gray-600">
-            Máximo: {{ valorMaximo() | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
-          </small>
-        </label>
-        @if (erro()) {
-          <p-message severity="error">{{ erro() }}</p-message>
-        }
-        <div class="flex justify-end gap-2">
-          <p-button label="Cancelar" [text]="true" (onClick)="cancelar()" />
-          <p-button type="submit" label="Transferir" [disabled]="invalido() || processando()" />
-        </div>
-      </form>
-    </p-dialog>
-  `,
+  templateUrl: './transferencia-dialog.component.html',
 })
 export class TransferenciaDialogComponent {
   /** Abre e fecha o diálogo; ligado ao pai com `[(visivel)]`. */

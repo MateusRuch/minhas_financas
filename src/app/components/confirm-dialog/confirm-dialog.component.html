@@ -1,0 +1,13 @@
+<p-dialog
+  [header]="titulo()"
+  [modal]="true"
+  [closable]="true"
+  styleClass="w-[26rem] max-w-[95vw]"
+  [(visible)]="visivel"
+>
+  <p class="m-0 text-sm">{{ mensagem() }}</p>
+  <ng-template #footer>
+    <p-button label="Cancelar" [text]="true" (onClick)="cancelar()" />
+    <p-button [label]="rotuloConfirmar()" [severity]="severidade()" (onClick)="confirmar()" />
+  </ng-template>
+</p-dialog>

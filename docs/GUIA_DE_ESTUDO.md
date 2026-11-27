@@ -8,7 +8,7 @@ Este guia explica o código do projeto para estudo. Ele segue o caminho de cada 
 |---|---|---|
 | Angular 22, OptimusUI 2 e Tailwind 4 | `package.json`, `src/app/app.config.ts`, `src/styles.css` | [3](#3-tecnologias-e-estilos) |
 | Os componentes da aplicação | `src/app/components/`, `src/app/login/`, `src/app/app.ts` | [4](#4-componentes) |
-| Comunicação entre componentes com signals | `confirm-dialog.component.ts` e `item-detalhe.component.html` | [5](#5-signals-e-comunicação-entre-componentes) |
+| Comunicação entre componentes com signals | `item-detalhe.component.html` com `aporte-dialog`, `transferencia-dialog` e `confirm-dialog` | [5](#5-signals-e-comunicação-entre-componentes) |
 | Os services | `src/app/services/item.service.ts`, `auth.service.ts` | [6](#6-services) |
 | Signal Forms no cadastro e na edição | `src/app/components/item-form/` | [7](#7-signal-forms) |
 | As rotas | `src/app/app.routes.ts` | [8](#8-rotas) |
@@ -48,7 +48,7 @@ Cada camada da API tem um papel só:
 3. `src/app/services/auth.service.ts`, `auth.interceptor.ts`, `auth.guard.ts`
 4. `src/app/services/item.service.ts`
 5. `src/app/components/itens-lista/` e `item-form/`
-6. `src/app/components/item-detalhe/` e `confirm-dialog/`
+6. `src/app/components/item-detalhe/`, depois `confirm-dialog/`, `aporte-dialog/` e `transferencia-dialog/`
 7. `api/src/app.ts`, `api/src/auth/`, `api/src/rotas/itens.ts`
 8. `api/src/domain/` (comece por `tipos.ts` e `item.ts`)
 
@@ -67,6 +67,7 @@ Essa ordem faz o reset do Tailwind (`base`) ficar abaixo do OptimusUI e os utili
 
 **Exemplos de uso do Tailwind:**
 - Em componente OptimusUI: `<p-table [value]="itens()" class="min-w-[40rem]">` em `itens-lista.component.html`.
+- No painel de um componente OptimusUI: `<p-dialog styleClass="w-[26rem] max-w-[95vw]">` em `aporte-dialog.component.html`, `transferencia-dialog.component.html` e `confirm-dialog.component.html`. A classe colocada em `class` vai para o elemento externo do componente. Para estilizar o painel do diálogo, o `p-dialog` recebe as classes pela propriedade `styleClass`.
 - Em HTML comum: `<section class="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">` no mesmo arquivo.
 
 ## 4. Componentes
@@ -78,6 +79,8 @@ Essa ordem faz o reset do Tailwind (`base`) ficar abaixo do OptimusUI e os utili
 | `ItensListaComponent` | `components/itens-lista/` | Lista dos itens não comprados, com meta e status |
 | `ItemFormComponent` | `components/item-form/` | Cadastro e edição com Signal Forms |
 | `ItemDetalheComponent` | `components/item-detalhe/` | Dados do item, histórico, aporte, transferência, compra e exclusão |
+| `AporteDialogComponent` | `components/aporte-dialog/` | Diálogo de aporte: campos, validação e envio do pedido ao pai |
+| `TransferenciaDialogComponent` | `components/transferencia-dialog/` | Diálogo de transferência: destino, valor, validação e envio do pedido ao pai |
 | `ConfirmDialogComponent` | `components/confirm-dialog/` | Diálogo de confirmação reutilizável |
 | `ItensCompradosComponent` | `components/itens-comprados/` | Itens comprados e saldo final |
 | `SaldoDisponivelComponent` | `components/saldo-disponivel/` | Saldo disponível |
@@ -93,11 +96,13 @@ graph TD
   RO --> ItemDetalheComponent
   RO --> ItensCompradosComponent
   RO --> SaldoDisponivelComponent
+  ItemDetalheComponent -->|aporte| AD[AporteDialogComponent]
+  ItemDetalheComponent -->|transferência| TD[TransferenciaDialogComponent]
   ItemDetalheComponent -->|compra| CD1[ConfirmDialogComponent]
   ItemDetalheComponent -->|exclusão| CD2[ConfirmDialogComponent]
 ```
 
-O `App` só mostra a navegação. O router decide qual tela entra no `<router-outlet>` conforme a URL. Os diálogos de aporte e transferência estão dentro do template do `ItemDetalheComponent`, como `<p-dialog>`.
+O `App` só mostra a navegação. O router decide qual tela entra no `<router-outlet>` conforme a URL. O `ItemDetalheComponent` tem quatro diálogos filhos: aporte, transferência e duas confirmações (compra e exclusão).
 
 ## 5. Signals e comunicação entre componentes
 
@@ -142,6 +147,85 @@ protected confirmar(): void {
 5. `(confirmado)="comprar()"` faz o pai executar a compra.
 
 O mesmo componente é usado de novo para a exclusão, com outro texto e `(confirmado)="excluir()"`.
+
+### O par `ItemDetalheComponent` (pai) e `AporteDialogComponent` (filho)
+
+Aqui o filho devolve dados ao pai, e não só um aviso de "confirmado".
+
+**Lado do filho** (`aporte-dialog.component.ts`):
+
+```ts
+readonly visivel = model(false);
+readonly saldoDisponivel = input.required<number>();
+readonly processando = input(false);
+readonly erro = input<string | null>(null);
+readonly aportar = output<PedidoAporte>();
+
+protected enviar(): void {
+  if (this.invalido() || this.processando()) {
+    return;
+  }
+  this.aportar.emit({ valor: lerValor(this.valor()), origem: this.origem() });
+}
+```
+
+**Lado do pai** (`item-detalhe.component.html` e `.ts`):
+
+```html
+<app-aporte-dialog
+  [(visivel)]="aporteVisivel"
+  [saldoDisponivel]="saldoDisponivel()"
+  [processando]="processando()"
+  [erro]="erroOperacao()"
+  (aportar)="aportar($event)"
+/>
+```
+
+```ts
+protected async aportar(pedido: PedidoAporte): Promise<void> {
+  await this.executar(this.aporteVisivel, async () => {
+    await firstValueFrom(this.itemService.aportar(this.itemId!, pedido.valor, pedido.origem));
+    await this.recarregar();
+  });
+}
+```
+
+**Passo a passo:**
+1. O botão Aportar do pai faz `aporteVisivel.set(true)`. Pelo `[(visivel)]`, o diálogo filho abre.
+2. Ao abrir, um `effect` no filho limpa os campos `valor` e `origem`, que são signals internos do filho.
+3. O pai manda para o filho, por `input()`, o saldo disponível (mostrado na opção "Saldo disponível"), se há uma operação em andamento e a mensagem de erro da API.
+4. O `computed` `invalido` do filho aplica as regras: valor maior que zero e, com origem saldo disponível, até o valor do saldo. Enquanto for inválido, o botão Aportar fica desabilitado.
+5. No envio, o filho converte o texto em número (aceitando vírgula) e emite `aportar` com `{ valor, origem }`.
+6. `(aportar)="aportar($event)"` faz o pai receber o pedido e chamar o `ItemService`. Só o pai fala com a API.
+7. Se der certo, `executar()` fecha o diálogo com `aporteVisivel.set(false)`. Se der erro, grava `erroOperacao`, e o filho mostra a mensagem pelo `input` `erro`.
+
+A divisão de papéis é esta: o filho cuida do formulário e da validação, e o pai cuida da API, do recarregamento e dos erros.
+
+### O par `ItemDetalheComponent` (pai) e `TransferenciaDialogComponent` (filho)
+
+Segue o mesmo padrão do aporte (`transferencia-dialog.component.ts`):
+
+```ts
+readonly visivel = model(false);
+readonly destinos = input.required<Item[]>();
+readonly valorMaximo = input.required<number>();
+readonly transferir = output<PedidoTransferencia>();
+```
+
+```html
+<app-transferencia-dialog
+  [(visivel)]="transferenciaVisivel"
+  [destinos]="destinos()"
+  [valorMaximo]="item()?.valorInvestido ?? 0"
+  [processando]="processando()"
+  [erro]="erroOperacao()"
+  (transferir)="transferir($event)"
+/>
+```
+
+- O pai calcula `destinos` com um `computed` (os outros itens não comprados) e passa por `input()`.
+- `valorMaximo` é o `valorInvestido` do item de origem. O filho mostra "Máximo: R$ ..." e bloqueia valores maiores.
+- O filho emite `{ destinoId, valor }`, e o pai chama `itemService.transferir(...)`.
 
 ### Signals compartilhados pelo service
 
@@ -455,12 +539,14 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+  participant AD as AporteDialogComponent
   participant D as ItemDetalheComponent
   participant S as ItemService
   participant API as POST /itens/:id/aportes
   participant Dom as aportar() em aporte.ts
   participant Rep as RepositorioJson
-  D->>D: usuário preenche o diálogo de aporte
+  AD->>AD: usuário preenche valor e origem, computed invalido libera o botão
+  AD->>D: (aportar) emite { valor, origem }
   D->>S: aportar(id, valor, origem)
   S->>API: HttpClient.post { valor, origem }
   API->>Rep: ler() estado atual
@@ -469,14 +555,15 @@ sequenceDiagram
   API->>Rep: salvar(novo estado) em db.json
   API-->>S: 200
   S->>S: atualizarEstado() recarrega itens, comprados e saldo
-  D->>D: recarrega item e histórico, fecha o diálogo
+  D->>D: recarrega item e histórico
+  D->>AD: aporteVisivel.set(false) fecha o diálogo pelo [(visivel)]
 ```
 
 Se o aporte passar da meta, o domínio gera duas movimentações: o aporte (`APORTE_EXTERNO` ou `APORTE_SALDO`) e o `EXCEDENTE`, e soma a sobra ao saldo disponível.
 
 ### Transferência, compra e exclusão
 
-- **Transferência:** o diálogo de transferência chama `transferir()` no componente, que chama `ItemService.transferir()` e `POST /transferencias`. O domínio `transferir()` move o valor e, se o destino passar da meta, devolve a sobra à origem.
+- **Transferência:** o `TransferenciaDialogComponent` emite `(transferir)` com `{ destinoId, valor }`. O `ItemDetalheComponent` recebe o pedido e chama `ItemService.transferir()`, que faz `POST /transferencias`. O domínio `transferir()` move o valor e, se o destino passar da meta, devolve a sobra à origem.
 - **Compra:** o botão Comprar só fica habilitado quando `liberado()` é verdadeiro. Ele abre o `ConfirmDialogComponent`. Ao confirmar, o filho emite `(confirmado)`, o pai chama `ItemService.comprar()` e `POST /itens/:id/compra`, e depois navega para `/comprados`.
 - **Exclusão:** o mesmo caminho, com outro `ConfirmDialogComponent`. O pai chama `ItemService.excluir()` e `DELETE /itens/:id`. O `valorInvestido` volta ao saldo disponível e a tela vai para `/itens`.
 
@@ -539,10 +626,11 @@ Abra `http://localhost:4200` e entre com o usuário `admin` e a senha que você 
 npm.cmd test
 ```
 
+São 80 testes em 22 arquivos:
 - `tests/properties/`: 19 arquivos de testes de propriedade com fast-check. Cada um gera de 100 a 200 casos aleatórios para uma regra (criação, liberação, aporte, transferência, compra, exclusão, saldos).
-- `tests/unit/auth.test.ts`: 16 testes de login e do middleware JWT.
-- `tests/unit/repositorio-json.test.ts`: 4 testes de leitura e gravação do `db.json`.
-- `tests/integration/contrato-http.test.ts`: 24 testes que chamam a API por HTTP, incluindo os erros 400, 401 e 404.
+- `tests/unit/auth.test.ts`: testes de login e do middleware JWT.
+- `tests/unit/repositorio-json.test.ts`: testes de leitura e gravação do `db.json`.
+- `tests/integration/contrato-http.test.ts`: testes que chamam a API por HTTP, incluindo os erros 400, 401 e 404.
 
 **Frontend** (`minhas_financas`):
 
@@ -550,6 +638,8 @@ npm.cmd test
 npm.cmd test
 ```
 
-São 30 testes em 7 arquivos `*.spec.ts`: `AuthService`, `authInterceptor`, `authGuard`, `ItensListaComponent`, `ItemFormComponent`, `ItemDetalheComponent` e `ConfirmDialogComponent`.
+São 42 testes em 9 arquivos `*.spec.ts`: `AuthService`, `authInterceptor`, `authGuard`, `ItensListaComponent`, `ItemFormComponent`, `ItemDetalheComponent`, `ConfirmDialogComponent`, `AporteDialogComponent` e `TransferenciaDialogComponent`.
+
+Os specs dos diálogos mostram bem a comunicação por signals: eles definem os `input()` com `fixture.componentRef.setInput(...)`, mudam o `model()` `visivel` e conferem o que o `output()` emitiu.
 
 Uma boa forma de estudar é ler um teste junto com o código que ele testa. Por exemplo, `tests/properties/aporte-limite-meta.test.ts` ao lado de `api/src/domain/aporte.ts`.

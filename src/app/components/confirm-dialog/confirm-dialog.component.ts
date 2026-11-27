@@ -7,21 +7,7 @@ import { DialogModule } from '@openng/optimus-ui/dialog';
   selector: 'app-confirm-dialog',
   imports: [ButtonModule, DialogModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <p-dialog
-      [header]="titulo()"
-      [modal]="true"
-      [closable]="true"
-      [style]="{ width: '26rem', maxWidth: '95vw' }"
-      [(visible)]="visivel"
-    >
-      <p class="m-0 text-sm">{{ mensagem() }}</p>
-      <ng-template #footer>
-        <p-button label="Cancelar" [text]="true" (onClick)="cancelar()" />
-        <p-button [label]="rotuloConfirmar()" [severity]="severidade()" (onClick)="confirmar()" />
-      </ng-template>
-    </p-dialog>
-  `,
+  templateUrl: './confirm-dialog.component.html',
 })
 export class ConfirmDialogComponent {
   readonly visivel = model(false);
