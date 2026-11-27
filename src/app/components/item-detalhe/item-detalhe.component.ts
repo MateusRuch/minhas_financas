@@ -3,16 +3,19 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from '@openng/optimus-ui/button';
 import { CardModule } from '@openng/optimus-ui/card';
-import { DialogModule } from '@openng/optimus-ui/dialog';
-import { InputTextModule } from '@openng/optimus-ui/inputtext';
 import { MessageModule } from '@openng/optimus-ui/message';
 import { TableModule } from '@openng/optimus-ui/table';
 import { TagModule } from '@openng/optimus-ui/tag';
 import { firstValueFrom } from 'rxjs';
 import { Item } from '../../models/item.model';
-import { Movimentacao, OrigemAporte, TipoMovimentacao } from '../../models/movimentacao.model';
+import { Movimentacao, TipoMovimentacao } from '../../models/movimentacao.model';
 import { ItemService, mensagemDeErro } from '../../services/item.service';
+import { AporteDialogComponent, PedidoAporte } from '../aporte-dialog/aporte-dialog.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import {
+  PedidoTransferencia,
+  TransferenciaDialogComponent,
+} from '../transferencia-dialog/transferencia-dialog.component';
 
 const ROTULOS_TIPO: Record<TipoMovimentacao, string> = {
   APORTE_EXTERNO: 'Aporte externo',
@@ -32,11 +35,11 @@ const ROTULOS_TIPO: Record<TipoMovimentacao, string> = {
     RouterLink,
     ButtonModule,
     CardModule,
-    DialogModule,
-    InputTextModule,
     MessageModule,
     TableModule,
     TagModule,
+    AporteDialogComponent,
+    TransferenciaDialogComponent,
     ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,11 +65,6 @@ export class ItemDetalheComponent {
   protected readonly transferenciaVisivel = signal(false);
   protected readonly compraVisivel = signal(false);
   protected readonly exclusaoVisivel = signal(false);
-
-  protected readonly valorAporte = signal('');
-  protected readonly origemAporte = signal<OrigemAporte>('externa');
-  protected readonly valorTransferencia = signal('');
-  protected readonly destinoTransferencia = signal<number | null>(null);
 
   protected readonly saldoDisponivel = this.itemService.saldoDisponivel;
 
@@ -150,15 +148,11 @@ export class ItemDetalheComponent {
 
   protected abrirAporte(): void {
     this.erroOperacao.set(null);
-    this.valorAporte.set('');
-    this.origemAporte.set('externa');
     this.aporteVisivel.set(true);
   }
 
   protected abrirTransferencia(): void {
     this.erroOperacao.set(null);
-    this.valorTransferencia.set('');
-    this.destinoTransferencia.set(null);
     this.transferenciaVisivel.set(true);
   }
 
@@ -172,50 +166,25 @@ export class ItemDetalheComponent {
     this.exclusaoVisivel.set(true);
   }
 
-  protected lerValor(texto: string): number {
-    return Number(texto.replace(',', '.'));
-  }
-
-  protected aporteInvalido(): boolean {
-    const valor = this.lerValor(this.valorAporte());
-    if (!Number.isFinite(valor) || valor <= 0) {
-      return true;
-    }
-    return this.origemAporte() === 'saldoDisponivel' && valor > this.saldoDisponivel();
-  }
-
-  protected transferenciaInvalida(): boolean {
-    const valor = this.lerValor(this.valorTransferencia());
-    const item = this.item();
-    return (
-      this.destinoTransferencia() === null ||
-      item === null ||
-      !Number.isFinite(valor) ||
-      valor <= 0 ||
-      valor > item.valorInvestido
-    );
-  }
-
-  protected async aportar(): Promise<void> {
-    if (this.itemId === null || this.aporteInvalido()) {
+  /** Recebe o pedido emitido pelo `AporteDialogComponent` e chama a API. */
+  protected async aportar(pedido: PedidoAporte): Promise<void> {
+    if (this.itemId === null) {
       return;
     }
     await this.executar(this.aporteVisivel, async () => {
-      await firstValueFrom(
-        this.itemService.aportar(this.itemId!, this.lerValor(this.valorAporte()), this.origemAporte()),
-      );
+      await firstValueFrom(this.itemService.aportar(this.itemId!, pedido.valor, pedido.origem));
       await this.recarregar();
     });
   }
 
-  protected async transferir(): Promise<void> {
-    const destino = this.destinoTransferencia();
-    if (this.itemId === null || destino === null || this.transferenciaInvalida()) {
+  /** Recebe o pedido emitido pelo `TransferenciaDialogComponent` e chama a API. */
+  protected async transferir(pedido: PedidoTransferencia): Promise<void> {
+    if (this.itemId === null) {
       return;
     }
     await this.executar(this.transferenciaVisivel, async () => {
       await firstValueFrom(
-        this.itemService.transferir(this.itemId!, destino, this.lerValor(this.valorTransferencia())),
+        this.itemService.transferir(this.itemId!, pedido.destinoId, pedido.valor),
       );
       await this.recarregar();
     });
@@ -256,20 +225,5 @@ export class ItemDetalheComponent {
     } finally {
       this.processando.set(false);
     }
-  }
-
-  protected valorDoEvento(evento: Event): string {
-    return evento.target instanceof HTMLInputElement || evento.target instanceof HTMLSelectElement
-      ? evento.target.value
-      : '';
-  }
-
-  protected escolherDestino(evento: Event): void {
-    const valor = this.valorDoEvento(evento);
-    this.destinoTransferencia.set(valor === '' ? null : Number(valor));
-  }
-
-  protected escolherOrigem(evento: Event): void {
-    this.origemAporte.set(this.valorDoEvento(evento) === 'saldoDisponivel' ? 'saldoDisponivel' : 'externa');
   }
 }
